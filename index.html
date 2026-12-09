@@ -46,7 +46,7 @@
             cursor: pointer;
         }
         button:hover { background: #1d4ed8; }
-        #status { margin-top: 14px; font-size: 0.9rem; text-align: center; font-weight: 600; }
+        #status { margin-top: 14px; font-size: 0.9rem; text-align: center; font-weight: 600; word-break: break-word; }
     </style>
 </head>
 <body>
@@ -84,7 +84,6 @@
             statusDiv.textContent = 'Отправка...';
 
             const payload = {
-                secret: 'SUPER_SECRET_KEY_123', // защита канала (пункт 4)
                 data: {
                     name: document.getElementById('name').value,
                     email: document.getElementById('email').value,
@@ -94,16 +93,23 @@
             };
 
             try {
-                // Замените заглушку ниже на URL вашего развернутого бэкенда (например, Apps Script):
-                const WEB_HOOK_URL = 'https://script.google.com/macros/s/AKfycbzRmOrR5Npougk11qOjs66YpnYVmm96IiZUozFqirKReHi69IUqqDKrvPeIk4Ok0Wq7wQ/exec';
+                // ВСТАВЬТЕ СЮДА ВАШ АКТУАЛЬНЫЙ URL ПОСЛЕ НОВОГО РАЗВЕРТЫВАНИЯ:
+                const WEB_HOOK_URL = 'ВАШ_URL_ВЕБ_ПРИЛОЖЕНИЯ_ИЗ_APPS_SCRIPT';
 
                 const response = await fetch(WEB_HOOK_URL, {
                     method: 'POST',
-                    headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // избегаем CORS preflight в Apps Script
+                    redirect: 'follow',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                     body: JSON.stringify(payload)
                 });
 
-                const result = await response.json();
+                const rawText = await response.text();
+                let result;
+                try {
+                    result = JSON.parse(rawText);
+                } catch (parseErr) {
+                    throw new Error('Сервер вернул не JSON (проверьте доступ "Все" в Apps Script)');
+                }
 
                 if (result.status === 'ok') {
                     statusDiv.style.color = 'green';
@@ -111,16 +117,13 @@
                     document.getElementById('eventForm').reset();
                 } else {
                     statusDiv.style.color = 'red';
-                    statusDiv.textContent = '❌ Ошибка: ' + (result.message || 'Неверный запрос');
+                    statusDiv.textContent = '❌ Ошибка: ' + (result.message || 'Неизвестная ошибка');
                 }
             } catch (err) {
                 statusDiv.style.color = 'red';
-                statusDiv.textContent = '❌ Не удалось связаться с сервером.';
+                statusDiv.textContent = '❌ ' + err.message;
             }
         });
     </script>
 </body>
 </html>
-
-
-
